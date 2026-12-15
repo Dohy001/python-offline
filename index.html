@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Python Offline</title>
+<meta name="theme-color" content="#0b6e69">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Python">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#eef1f0;--fg:#1b1f1e;--ed:#fff;--line:#c9d2cf;--ac:#0b6e69;--acfg:#fff;--err:#e51400;--mut:#56625f;
+--k:#0000ff;--kp:#af00db;--s:#a31515;--c:#008000;--n:#098658;--f:#795e26;--t:#267f99}
+@media(prefers-color-scheme:dark){:root{--bg:#121615;--fg:#d4d4d4;--ed:#1e1e1e;--line:#34403d;--ac:#3fb8af;--acfg:#06201e;--err:#f14c4c;--mut:#9aa8a4;
+--k:#569cd6;--kp:#c586c0;--s:#ce9178;--c:#6a9955;--n:#b5cea8;--f:#dcdcaa;--t:#4ec9b0}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overscroll-behavior:none}
+body{height:var(--vh,100dvh);background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));max-width:760px;margin:0 auto}
+#status{flex:none;padding:8px 12px;border-radius:8px;background:var(--ed);border:1px solid var(--line);border-left:6px solid var(--mut);font-size:14px;font-weight:600}
+#status[data-s=load],#status[data-s=run]{border-left-color:#d9a400}
+#status[data-s=ready],#status[data-s=offline]{border-left-color:var(--ac)}
+#status[data-s=err]{border-left-color:var(--err)}
+.box{background:var(--ed);border:1px solid var(--line);border-radius:8px}
+#ed{position:relative;flex:3;min-height:120px}
+#hl,#code,#out,#stdin{font:16px/1.5 ui-monospace,Menlo,Consolas,monospace;tab-size:4}
+#hl,#code{position:absolute;inset:0;margin:0;padding:10px;white-space:pre;word-wrap:normal;letter-spacing:normal;border:0}
+#hl{overflow:hidden;pointer-events:none;color:var(--fg)}
+#code{overflow:auto;resize:none;background:transparent;color:transparent;caret-color:var(--fg);outline:0;border-radius:8px}
+#code:focus{box-shadow:0 0 0 2px var(--ac)}
+#code::selection{background:rgba(63,150,184,.35)}
+.k{color:var(--k)}.kp{color:var(--kp)}.s{color:var(--s)}.c{color:var(--c)}.n{color:var(--n)}.f,.b,.d{color:var(--f)}.t{color:var(--t)}
+.q{text-decoration:underline wavy var(--err);-webkit-text-decoration:underline wavy var(--err);text-decoration-skip-ink:none;text-underline-offset:3px}
+#err{flex:none;color:var(--err);font-size:14px;font-weight:600}
+#err:empty{display:none}
+#stdin{flex:none;height:60px;padding:8px 10px;color:var(--fg);resize:none;outline:0}
+#out{flex:2;min-height:70px;margin:0;padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:15px}
+#out:empty::before{content:"Kết quả sẽ hiện ở đây";color:var(--mut)}
+.e{color:var(--err)}
+#bar{flex:none;display:flex;flex-direction:column;gap:6px}
+#keys,.row{display:flex;gap:6px}
+#keys{overflow-x:auto;scrollbar-width:none}
+#ask{flex:none;display:flex;gap:6px}#ask[hidden]{display:none}#ask input{flex:1;min-width:0;min-height:48px;padding:0 12px;border-radius:8px;border:2px solid var(--ac);background:var(--ed);color:var(--fg);font:16px ui-monospace,Menlo,monospace;outline:0}#ask button{flex:none;padding:0 18px}
+button{font:600 16px system-ui,sans-serif;min-height:48px;border-radius:8px;border:1px solid var(--line);background:var(--ed);color:var(--fg);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#keys button{flex:none;min-width:48px;min-height:42px;padding:0 12px;font:600 17px ui-monospace,Menlo,monospace}
+.row button{flex:1}
+button.p{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+button:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<div id="status" role="status">Đang khởi động…</div>
+<div id="ed" class="box"><pre id="hl" aria-hidden="true"></pre><textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" aria-label="Code Python"></textarea></div>
+<div id="err" role="alert"></div>
+<textarea id="stdin" class="box" wrap="off" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" placeholder="Dữ liệu nhập sẵn (tùy chọn), mỗi dòng cho một input(). Để trống: chương trình sẽ hỏi khi chạy"></textarea>
+<pre id="out" class="box" aria-live="polite"></pre>
+<form id="ask" hidden><input id="askin" type="text" enterkeyhint="send" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="Nhập dữ liệu rồi bấm Gửi" aria-label="Nhập dữ liệu cho chương trình"><button class="p">Gửi</button></form>
+<div id="bar">
+  <div id="keys">
+    <button data-k="tab">Tab</button><button data-k="btab" aria-label="Bỏ thụt lề">⇤</button>
+    <button data-i=":">:</button><button data-i="(">(</button><button data-i=")">)</button>
+    <button data-i="[">[</button><button data-i="]">]</button><button data-i="{">{</button><button data-i="}">}</button>
+    <button data-i='"'>"</button><button data-i="'">'</button><button data-i="=">=</button><button data-i="#">#</button>
+  </div>
+  <div class="row">
+    <button id="run" class="p" disabled>Chạy</button>
+    <button id="stop" disabled>Dừng</button>
+    <button id="clear">Xóa kết quả</button>
+  </div>
+</div>
+<script>
+const PYODIDE_VERSION = '0.28.0'; // đổi số này để dùng bản Pyodide khác
+const CDN_CACHE = 'pyodide-cdn-v1'; // phải trùng với sw.js
+const DEFAULT_CODE = 'print("Xin chào")\n';
+
+const $ = id => document.getElementById(id);
+const codeEl = $('code'), stdinEl = $('stdin'), outEl = $('out'), stEl = $('status'), hl = $('hl'), errEl = $('err');
+let worker = null, ready = false, running = false, offlineOk = false, timer = 0, t0 = 0;
+let lastErr = null, chkTimer = 0, chkId = 0, pendingChk = false;
+
+// ---------- Tô màu cú pháp ----------
+const CTRL = new Set('if elif else for while break continue return import from as try except finally raise with pass yield assert del await async'.split(' '));
+const KW = new Set('False None True and class def global in is lambda nonlocal not or'.split(' '));
+const BI = new Set('print input len range int float str list dict set tuple bool abs sum min max sorted enumerate zip map filter open type isinstance round reversed any all'.split(' '));
+const RX = /(#[^\n]*)|("""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|[rRbBfFuU]{0,2}(?:"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|(\b\d[\d_]*\.?\d*(?:[eE][+-]?\d+)?\b|\.\d+)|([A-Za-z_]\w*)|(@\w+)/g;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const wrap = (t, c) => t ? (c ? '<span class="' + c + '">' + esc(t) + '</span>' : esc(t)) : '';
+
+function segments(src) {
+  const out = []; let last = 0, prev = '', m; RX.lastIndex = 0;
+  while ((m = RX.exec(src))) {
+    if (m.index > last) out.push([src.slice(last, m.index), '']);
+    const t = m[0]; let c;
+    if (m[1]) c = 'c'; else if (m[2]) c = 's'; else if (m[3]) c = 'n';
+    else if (m[4]) c = prev === 'def' ? 'f' : prev === 'class' ? 't' : CTRL.has(t) ? 'kp' : KW.has(t) ? 'k' : BI.has(t) ? 'b' : '';
+    else c = 'd';
+    out.push([t, c]); prev = m[4] ? t : '';
+    last = RX.lastIndex;
+  }
+  if (last < src.length) out.push([src.slice(last), '']);
+  return out;
+}
+
+function paint() {
+  const src = codeEl.value; let a = -1, b = -1;
+  if (lastErr && src) { // đổi (dòng, cột) thành vị trí ký tự để gạch đỏ
+    const L = src.split('\n'), ls = []; let off = 0;
+    for (const l of L) { ls.push(off); off += l.length + 1; }
+    const at = (ln, col) => ls[Math.min(ln, L.length) - 1] + Math.max(col - 1, 0);
+    a = at(lastErr.line, lastErr.col);
+    b = lastErr.eline ? at(lastErr.eline, lastErr.ecol) : a + 1;
+    while (a > 0 && (a >= src.length || src[a] === '\n')) a--;
+    b = Math.min(Math.max(b, a + 1), src.length);
+  }
+  let html = '', pos = 0;
+  for (const [t, c] of segments(src)) {
+    const e = pos + t.length;
+    if (a < 0 || e <= a || pos >= b) html += wrap(t, c);
+    else {
+      const i = Math.max(a - pos, 0), j = Math.min(b - pos, t.length);
+      html += wrap(t.slice(0, i), c) + wrap(t.slice(i, j), (c + ' q').trim()) + wrap(t.slice(j), c);
+    }
+    pos = e;
+  }
+  hl.innerHTML = html + '\n ';
+  hl.scrollTop = codeEl.scrollTop; hl.scrollLeft = codeEl.scrollLeft;
+}
+
+const VI = [[/never closed/, 'Thiếu dấu đóng ngoặc'], [/expected ':'/, "Thiếu dấu ':'"], [/unterminated/, 'Chuỗi chưa đóng dấu nháy'],
+  [/expected an indented block/, 'Cần thụt lề (bấm Tab) ở dòng này'], [/unindent/, 'Thụt lề không khớp'], [/unexpected indent/, 'Thụt lề thừa']];
+function setErr(e) {
+  lastErr = e ? { line: e[0], col: e[1], eline: e[2], ecol: e[3] } : null;
+  const hit = e && VI.find(v => v[0].test(e[4]));
+  errEl.textContent = e ? 'Dòng ' + e[0] + ': ' + (hit ? hit[1] : 'Lỗi cú pháp (' + e[4] + ')') : '';
+  paint();
+}
+function doCheck() {
+  if (!ready) return;
+  if (running) { pendingChk = true; return; }
+  worker.postMessage({ type: 'check', code: codeEl.value, id: ++chkId });
+}
+
+// ---------- Soạn code ----------
+function save() { try { localStorage.setItem('py.code', codeEl.value); localStorage.setItem('py.stdin', stdinEl.value); } catch (e) {} }
+function onEdit() { save(); paint(); clearTimeout(chkTimer); chkTimer = setTimeout(doCheck, 450); }
+function ins(t) { // chèn chữ, giữ được Hoàn tác (Undo)
+  codeEl.focus();
+  if (!document.execCommand('insertText', false, t)) { codeEl.setRangeText(t, codeEl.selectionStart, codeEl.selectionEnd, 'end'); onEdit(); }
+}
+function indent(back) {
+  const v = codeEl.value, s = codeEl.selectionStart, e = codeEl.selectionEnd;
+  if (s === e && !back) { ins('    '); return; }
+  const ls = s ? v.lastIndexOf('\n', s - 1) + 1 : 0, block = v.slice(ls, e);
+  const out = block.split('\n').map(l => back ? l.replace(/^( {1,4}|\t)/, '') : (l ? '    ' + l : l)).join('\n');
+  codeEl.focus(); codeEl.setSelectionRange(ls, e); ins(out);
+  if (s === e) { const p = Math.max(ls, s - (block.length - out.length)); codeEl.setSelectionRange(p, p); }
+  else codeEl.setSelectionRange(ls, ls + out.length);
+}
+codeEl.addEventListener('input', onEdit);
+codeEl.addEventListener('scroll', () => { hl.scrollTop = codeEl.scrollTop; hl.scrollLeft = codeEl.scrollLeft; });
+codeEl.addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); indent(e.shiftKey); }
+  else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('run').click(); }
+});
+codeEl.addEventListener('beforeinput', e => { // Enter: tự thụt lề như trình soạn code
+  if (e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return;
+  e.preventDefault();
+  const v = codeEl.value, s = codeEl.selectionStart, ls = s ? v.lastIndexOf('\n', s - 1) + 1 : 0, line = v.slice(ls, s);
+  ins('\n' + line.match(/^ */)[0] + (/:\s*(#.*)?$/.test(line) ? '    ' : ''));
+});
+stdinEl.addEventListener('input', save);
+$('bar').addEventListener('mousedown', e => e.preventDefault()); // giữ bàn phím không bị ẩn khi bấm nút
+$('keys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) indent(b.dataset.k === 'btab'); else ins(b.dataset.i);
+});
+
+try {
+  codeEl.value = localStorage.getItem('py.code') ?? DEFAULT_CODE;
+  stdinEl.value = localStorage.getItem('py.stdin') ?? '';
+} catch (e) { codeEl.value = DEFAULT_CODE; }
+paint();
+
+// ---------- Trạng thái và worker ----------
+function setStatus(text, s) { stEl.textContent = text; stEl.dataset.s = s || ''; }
+function sync() { $('run').disabled = !ready || running; $('stop').disabled = !(running || (worker && !ready)); }
+function append(text, cls) {
+  const sp = document.createElement('span');
+  if (cls) sp.className = cls;
+  sp.textContent = text; outEl.appendChild(sp); outEl.scrollTop = outEl.scrollHeight;
+}
+function idleStatus() {
+  if (offlineOk) setStatus('Đã sẵn sàng dùng offline', 'offline');
+  else setStatus('Sẵn sàng. Chưa lưu offline: chạm vào đây để tải lại', 'ready');
+}
+async function checkOffline() {
+  offlineOk = false;
+  try {
+    const keys = await (await caches.open(CDN_CACHE)).keys();
+    offlineOk = !!(navigator.serviceWorker && navigator.serviceWorker.controller) && keys.some(k => k.url.includes('pyodide.asm.wasm'));
+  } catch (e) {}
+  idleStatus();
+}
+function fail(msg) {
+  clearInterval(timer); ready = false; running = false; hideAsk(); sync();
+  setStatus('Không tải được Python (' + msg + '). Kiểm tra mạng rồi chạm vào đây để thử lại.', 'err');
+}
+function onMsg(e) {
+  const { type, data } = e.data;
+  if (type === 'out') append(data);
+  else if (type === 'err') append(data, 'e');
+  else if (type === 'pkg') setStatus(data, 'run');
+  else if (type === 'check') { if (data.id === chkId) setErr(data.e); }
+  else if (type === 'ready') { clearInterval(timer); ready = true; sync(); checkOffline(); doCheck(); }
+  else if (type === 'done') { running = false; hideAsk(); sync(); idleStatus(); if (pendingChk) { pendingChk = false; doCheck(); } }
+  else if (type === 'need') showAsk();
+  else if (type === 'fail') fail(data);
+}
+const askEl = $('ask'), askIn = $('askin');
+function swSend(m) {
+  const sw = navigator.serviceWorker; if (!sw) return;
+  if (sw.controller) sw.controller.postMessage(m);
+  else sw.ready.then(r => r.active && r.active.postMessage(m));
+}
+function showAsk() { setStatus('Đang chờ bạn nhập…', 'run'); askEl.hidden = false; askIn.focus(); }
+function hideAsk() { askEl.hidden = true; askIn.value = ''; }
+askEl.addEventListener('submit', e => {
+  e.preventDefault();
+  const t = askIn.value; hideAsk(); setStatus('Đang chạy…', 'run');
+  swSend({ type: 'input', text: t });
+});
+function startWorker() {
+  if (worker) worker.terminate();
+  hideAsk(); swSend({ type: 'reset' });
+  ready = false; running = false; pendingChk = false; sync(); clearInterval(timer); t0 = Date.now();
+  const tick = () => setStatus('Đang tải Python… ' + Math.round((Date.now() - t0) / 1000) + ' giây (lần đầu có thể mất 1–2 phút)', 'load');
+  tick(); timer = setInterval(tick, 500);
+  worker = new Worker('worker.js');
+  worker.onmessage = onMsg;
+  worker.onerror = () => fail('worker bị lỗi');
+  worker.postMessage({ type: 'init', version: PYODIDE_VERSION });
+  sync();
+}
+async function regSW() {
+  if (!('serviceWorker' in navigator)) return;
+  try { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; }
+  catch (e) { console.warn('Service Worker lỗi', e); }
+}
+
+$('run').onclick = () => {
+  if (!ready || running) return;
+  running = true; sync(); setStatus('Đang chạy…', 'run');
+  worker.postMessage({ type: 'run', code: codeEl.value, stdin: stdinEl.value });
+};
+$('stop').onclick = () => { append('\n[Đã dừng]\n', 'e'); startWorker(); };
+$('clear').onclick = () => { outEl.textContent = ''; };
+stEl.onclick = async () => { // chạm vào thanh trạng thái để tải lại khi chưa sẵn sàng offline
+  if (running || (ready && offlineOk)) return;
+  await regSW(); startWorker();
+};
+
+// Giữ khung vừa phần màn hình còn lại khi bàn phím hiện (iPhone)
+if (window.visualViewport) {
+  const fit = () => { document.documentElement.style.setProperty('--vh', visualViewport.height + 'px'); window.scrollTo(0, 0); };
+  visualViewport.addEventListener('resize', fit); fit();
+}
+regSW().then(startWorker); // nạp Python sau khi Service Worker sẵn sàng để file được cache
+</script>
+</body>
+</html>
