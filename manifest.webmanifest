@@ -1,0 +1,14 @@
+{
+  "name": "Python Offline",
+  "short_name": "Python",
+  "description": "Viết và chạy Python ngay trên trình duyệt, dùng được khi không có mạng.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#121615",
+  "theme_color": "#0b6e69",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
